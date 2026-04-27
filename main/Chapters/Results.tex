@@ -1,0 +1,219 @@
+\chapter{RESULTS AND DISCUSSION}
+
+\section{Integration of Local Policy and Tabular Evidence}
+
+Chapter~II argued, in sequence, that phishing defenses must reconcile (i) heterogeneous detection modalities~\cite{khonji2013phishing,tang2023deeplearning,wilkjakubowski2025systematicphishing}, (ii) operational reputation limits~\cite{googlesafebrowsing}, (iii) non-stationarity and adversarial manipulation~\cite{shusterman2026concept,biggio2018wild}, and (iv) rigorous comparison of tabular learners including foundation models~\cite{gorishniy2021revisiting,hollmann2022tabpfn,inria2024tabicl,djilani2025tabularfmrobustness}. Chapter~III instantiated those principles in SecNav's policy stack and in a confirmatory CIC-Trap4Phish protocol~\cite{nejati2026trap4phish,arp2022dos}.
+
+The results support the central thesis that \textbf{drift-aware} phishing defense should combine qualitatively different mechanisms. SecNav addresses the \emph{client} layer: interpretable heuristics and internal server inference requests provide real-time enforcement entirely without external APIs~\cite{schwinne2026securelocal}. The live-serving TFM study addresses the \emph{server} layer: tabular foundation models hosted on the GPU backend test whether pretrained tabular learners can match or exceed classical ensembles on extracted static markup statistics under fixed-split discipline~\cite{nejati2026trap4phish,hollmann2022tabpfn,inria2024tabicl}. This chapter reports live-serving results in that unified frame; supplementary replication notes are provided in the appendix.
+
+\textbf{Presentation order.} The chapter follows the empirical pipeline: corpus marginals are summarized in Chapter~III (Table~\ref{tab:feat-stats}); here, SecNav interface captures (Figure~\ref{fig:secnav-ui}), exploratory tabular panels (Figure~\ref{fig:eda-grid}), comparative accuracy and macro-F1 plots versus literature anchors (Figures~\ref{fig:tabtune-acc}--\ref{fig:tabtune-f1}), confusion and ROC/PR diagnostics (Figures~\ref{fig:confusion}--\ref{fig:conf-roc}), stability, radar, timing, and global importance (Figures~\ref{fig:cv-test}--\ref{fig:featimp}), and consolidated leaderboards (Tables~\ref{tab:leaderboard-main}--\ref{tab:leaderboard-extra}). All benchmark figures are kept under \texttt{figures/results/} in the thesis tree; foundation-model table entries match the primary run documented in Chapter~III.
+
+\section{SecNav: Qualitative System Behavior}
+
+Operationally, SecNav prioritizes \textbf{immediate} local classification: the main process may block navigation before remote round trips complete when heuristic evidence exceeds policy thresholds. Cache lookups and internal inference requests to the TFM server then refine marginal decisions and can escalate risk when local scores alone are inconclusive. This division mirrors the thin-client principle advocated in lightweight browser-security literature, ensuring heavy computation only occurs on dedicated hardware~\cite{schwinne2026securelocal}.
+
+The architecture nevertheless embodies explicit trade-offs. Fail-open behavior on server timeouts preserves client availability but shifts momentary responsibility entirely toward local heuristics~\cite{arp2022dos}. Strict modes increase sensitivity at the cost of user friction. Host allowlists mitigate false positives yet constitute a trust surface that must be administered carefully.
+
+Representative interface elements from the evaluated SecNav implementation are shown below.
+
+\begin{figure}[htbp]
+  \centering
+  \captionsetup[subfigure]{justification=centering,singlelinecheck=true}
+  \begin{subfigure}{0.32\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.20\textheight,keepaspectratio]{all-tab-report}
+    \caption{Overall risk view.}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.32\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.20\textheight,keepaspectratio]{page-analysis}
+    \caption{Page analysis.}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.32\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.20\textheight,keepaspectratio]{page-reseach}
+    \caption{Research dashboard.}
+  \end{subfigure}
+  \caption[SecNav interface captures]{SecNav interface captures.}
+  \label{fig:secnav-ui}
+\end{figure}
+
+\section{Exploratory Structure of the Feature Space}
+
+Figure~\ref{fig:eda-grid} summarizes class balance, univariate structure, correlation, target association, boxplots, and skewness. Near symmetry between classes precludes trivial majority baselines. Heavy-tailed count features (cf.\ Table~\ref{tab:feat-stats}) motivate models robust to outliers. Correlation clusters indicate redundant HTML descriptors, which tree ensembles and foundation models may exploit through implicit interaction modeling.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.19\textheight,keepaspectratio]{eda_01_class_distribution}
+    \caption{Class distribution.}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.19\textheight,keepaspectratio]{eda_02_feature_distributions}
+    \caption{Selected marginals.}
+  \end{subfigure}
+
+  \vspace{0.8em}
+  \begin{subfigure}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.19\textheight,keepaspectratio]{eda_03_correlation_heatmap}
+    \caption{Correlation heatmap.}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.19\textheight,keepaspectratio]{eda_04_target_correlation}
+    \caption{Feature--label correlation.}
+  \end{subfigure}
+
+  \vspace{0.8em}
+  \begin{subfigure}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.19\textheight,keepaspectratio]{eda_05_boxplots}
+    \caption{Class-conditional boxplots.}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.19\textheight,keepaspectratio]{eda_06_skewness}
+    \caption{Skewness ranking.}
+  \end{subfigure}
+  \caption{Exploratory analysis of CIC-Trap4Phish HTML features.}
+  \label{fig:eda-grid}
+\end{figure}
+
+\section{Comparative Benchmark Visualizations}
+
+Figures~\ref{fig:tabtune-acc} and~\ref{fig:tabtune-f1} compare foundation-model configurations with literature-cited classical baselines on accuracy and macro-F1. Figure~\ref{fig:confusion} summarizes confusion structure for completed runs, and Figure~\ref{fig:conf-roc} overlays ROC and precision--recall behavior. In the primary experimental run, TabICLv2 in inference mode achieves the highest ROC-AUC ($0.975$). This exceeds the ranking discrimination implied by cited random-forest and gradient-boosting anchors ($\approx 0.930$ accuracy, $\approx 0.938$ macro-F1 in the reference table~\cite{nejati2026trap4phish}) when ROC-AUC is treated as the primary ranking metric.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{01_tabtune_vs_paper}
+  \caption{Accuracy comparison of model configurations.}
+  \label{fig:tabtune-acc}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.82\linewidth]{01_tabtune_vs_paper_F1}
+  \caption{Macro-F1 comparison across configurations.}
+  \label{fig:tabtune-f1}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{02_confusion_matrices}
+  \caption{Confusion matrices of converged models.}
+  \label{fig:confusion}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{03_roc_pr_curves}
+  \caption{ROC and precision-recall curves on the test set ($n=6{,}000$).}
+  \label{fig:conf-roc}
+\end{figure}
+
+\section{Stability, Multi-Metric Profiles, Timing, and Feature Attribution}
+
+Figure~\ref{fig:cv-test} compares five-fold training cross-validation to held-out test performance; close agreement suggests limited optimism from the single split. Figure~\ref{fig:radar} provides a multi-metric radar summary. Figure~\ref{fig:timing} reports wall-clock training and inference durations, highlighting that meta-learning fine-tunes can incur substantial upfront cost even when per-example inference resembles inference-only modes. Figure~\ref{fig:featimp} aligns with the RF--SHAP shortlist in Table~\ref{tab:top13}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{04_cv_vs_test}
+  \caption{Cross-validation versus test metrics.}
+  \label{fig:cv-test}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\linewidth]{05_radar}
+  \caption{Radar summary of key classification metrics.}
+  \label{fig:radar}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{06_timing}
+  \caption{Training and inference time by configuration.}
+  \label{fig:timing}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{07_feature_importance}
+  \caption{Global feature importance scores.}
+  \label{fig:featimp}
+\end{figure}
+
+\section{Quantitative Outcomes on the Held-Out Test Set}
+
+Tables~\ref{tab:leaderboard-main} and~\ref{tab:leaderboard-extra} consolidate classification, calibration, and timing results on the $6{,}000$-example test partition. The quantities follow Section~\ref{sec:meth-metrics} and Algorithm~\ref{alg:benchmark-eval} in Chapter~III. Literature rows for random forest, XGBoost, and decision tree reproduce cited metrics from Nejati \textit{et al.}~\cite{nejati2026trap4phish} for orientation; they are not recomputed on this split and therefore serve as \emph{reference anchors} rather than strict experimental controls. Foundation-model rows reflect the stratified protocol in Chapter~III (rounded for presentation where noted).
+
+As Table~\ref{tab:leaderboard-extra} shows, TabICLv2 (inference) attains ROC-AUC $0.975$, accuracy $0.920$, macro-F1 $0.919$, and competitive false-positive and false-negative rates relative to other completed foundation configurations. TabPFNv26 (inference) follows closely on ROC-AUC ($0.972$). OrionMSP variants trail in accuracy on this feature tensor but remain informative baselines within the same harness. Fine-tuning effects are \textbf{model-dependent}: TabPFN native fine-tuning matches inference accuracy in this run, whereas TabICL meta fine-tuning underperforms inference, and OrionMSP meta fine-tuning reduces recall while increasing false negatives relative to its inference counterpart.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Classification metrics on the held-out test set.}
+  \label{tab:leaderboard-main}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}l c S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3]@{}}
+    \toprule
+    \textbf{Configuration} & \textbf{Status} & \textbf{Acc.} & \textbf{Prec.} & \textbf{Rec.} & \textbf{F1} & \textbf{MCC} & \textbf{FPR} & \textbf{FNR} \\
+    \midrule
+    RF (literature) & ref. & 0.930 & 0.939 & 0.939 & 0.939 & \multicolumn{1}{c}{---} & \multicolumn{1}{c}{---} & \multicolumn{1}{c}{---} \\
+    XGB (literature) & ref. & 0.930 & 0.938 & 0.938 & 0.938 & \multicolumn{1}{c}{---} & \multicolumn{1}{c}{---} & \multicolumn{1}{c}{---} \\
+    DT (literature) & ref. & 0.890 & 0.911 & 0.911 & 0.911 & \multicolumn{1}{c}{---} & \multicolumn{1}{c}{---} & \multicolumn{1}{c}{---} \\
+    \midrule
+    TabICLv2 (inference) & OK & 0.920 & 0.927 & 0.911 & 0.919 & 0.839 & 0.072 & 0.089 \\
+    TabPFNv26 (inference) & OK & 0.911 & 0.914 & 0.908 & 0.911 & 0.822 & 0.086 & 0.092 \\
+    TabPFNv26 (FT-native) & OK & 0.911 & 0.912 & 0.910 & 0.911 & 0.822 & 0.088 & 0.090 \\
+    TabICLv2 (FT-meta) & OK & 0.901 & 0.898 & 0.904 & 0.901 & 0.802 & 0.103 & 0.096 \\
+    OrionMSP (inference) & OK & 0.881 & 0.865 & 0.902 & 0.883 & 0.762 & 0.141 & 0.098 \\
+    OrionMSP (FT-meta) & OK & 0.870 & 0.892 & 0.842 & 0.866 & 0.741 & 0.102 & 0.158 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Calibration, ROC-AUC, CV, and timing for converged models.}
+  \label{tab:leaderboard-extra}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}l S[table-format=3.2] S[table-format=3.1] S[table-format=2.1] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] c c@{}}
+    \toprule
+    \textbf{Configuration} & \textbf{Train [s]} & \textbf{Infer [s]} & \textbf{ms/ex.} & \textbf{ROC-AUC} & \textbf{Brier} & \textbf{Log loss} & \textbf{CV acc.} & \textbf{CV F1} \\
+    \midrule
+    TabICLv2 (inference) & 0.66 & 323.1 & 53.9 & 0.975 & 0.060 & 0.206 & $0.921 \pm 0.007$ & $0.921 \pm 0.006$ \\
+    TabPFNv26 (inference) & 0.79 & 282.1 & 47.0 & 0.972 & 0.065 & 0.216 & $0.915 \pm 0.004$ & $0.915 \pm 0.003$ \\
+    TabPFNv26 (FT-native) & 19.2 & 432.5 & 72.1 & 0.970 & 0.067 & 0.224 & $0.912 \pm 0.003$ & $0.912 \pm 0.003$ \\
+    TabICLv2 (FT-meta) & 536.1 & 319.3 & 53.2 & 0.966 & 0.074 & 0.253 & $0.902 \pm 0.007$ & $0.902 \pm 0.005$ \\
+    OrionMSP (inference) & 1.03 & 319.0 & 53.2 & 0.956 & 0.084 & 0.271 & $0.884 \pm 0.008$ & $0.883 \pm 0.009$ \\
+    OrionMSP (FT-meta) & 796.5 & 308.3 & 51.4 & 0.947 & 0.092 & 0.295 & $0.876 \pm 0.007$ & $0.876 \pm 0.007$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\subsection{Error Structure}
+
+Confusion tensors for leading configurations illuminate operational trade-offs. TabICLv2 (inference) yields $(TP, FP, TN, FN) = (2733, 215, 2785, 267)$; TabPFNv26 (inference) yields $(2725, 258, 2742, 275)$; OrionMSP (FT-meta) exhibits elevated false negatives $(473)$ relative to its inference mode $(293)$, consistent with reduced recall in Table~\ref{tab:leaderboard-main}.
+
+The confusion patterns in Figure~\ref{fig:confusion} indicate that performance differences are driven more by asymmetric error movement than by aggregate accuracy shifts. TabICLv2 reduces both FP and FN counts simultaneously relative to other converged models, which explains its superior MCC and ROC-AUC profile. By contrast, OrionMSP (FT-meta) shifts toward a conservative decision boundary that suppresses some false positives but sharply increases false negatives, producing a less desirable operating point for phishing defense.
+
+From a deployment perspective, false negatives are costlier than false positives because each missed phishing page can trigger credential compromise, downstream account takeover, and incident-response overhead. False positives primarily impose user-friction costs (warning fatigue, additional clicks, and occasional allowlist operations). Consequently, threshold selection should prioritize minimizing FN under bounded FP growth, and evaluation should treat accuracy as secondary to recall-calibrated risk controls~\cite{arp2022dos}.
+
+\section{Computational Constraints and Architecture Limitations}
+
+Not every foundation variant converged within available infrastructure. \textbf{TabDPT} did not execute because no compatible kernel was registered in the evaluation environment---a limitation of software packaging and hardware support rather than an intrinsic statement about model quality, but a decisive barrier to deployment until kernels are provisioned. \textbf{Mitra} fine-tuning exhausted GPU memory during allocation ($\approx$14.5~GiB device), indicating that some large-parameter fine-tunes remain impractical on commodity accelerators without gradient checkpointing, reduced batch sizes, or model parallelism.
+
+These outcomes map exactly to deployment constraints: they demonstrate why high-capacity architectures like TabPFN live on the GPU server while the browser stays lightweight. They complement the TabICL efficiency narrative~\cite{inria2024tabicl}: performance must be read jointly with trainability and memory footprints. The browser-to-server decoupling cleanly circumvents these hardware limits on the user's endpoint.
+
+\section{Synthesis}
+
+The evidence supports three conclusions. \textbf{First}, TabICLv2 in the inference regime delivers state-of-the-art \emph{ranking} quality on this HTML tabular snapshot (ROC-AUC $0.975$), substantiating server-hosted tabular foundation models as peers to classical ensembles~\cite{nejati2026trap4phish,hollmann2022tabpfn}. \textbf{Second}, fine-tuning is not universally beneficial: architecture and schedule interact strongly with the CIC-Trap4Phish feature tensor, echoing broader hyperparameter sensitivity in tabular learning~\cite{probst2019hyperparameters}. \textbf{Third}, the integrated browser-to-server architecture successfully operationalizes complementary defenses; routing HTML-tabular scoring as a secure internal service effectively closes the loop between local client navigation policy and high-capacity structured-content analytics over a private endpoint~\cite{schwinne2026securelocal}.
+
+Those ROC-AUC findings should be read alongside recent analysis of tabular foundation models under test-time shift and adversarial probing~\cite{djilani2025tabularfmrobustness}: strong discrimination on a fixed CIC-Trap4Phish partition does not, by itself, guarantee comparable margins after deployment drift or targeted manipulation. The present evidence therefore supports \emph{relative} ranking quality among candidate models in one benchmark harness while leaving open---and motivating monitoring for---robustness questions that the tabular-FM literature now treats as first-class.
+
+\section{Threats to Validity}
+
+Results hinge on a single stratified split; repeated partitions would quantify uncertainty~\cite{arp2022dos}. Balanced sampling simplifies learning but misstates real-world prevalence. Static HTML features omit runtime-only behavior and remain susceptible to strategic manipulation~\cite{biggio2018wild}. Interface screenshots may not reflect final release branding. External validity under concept drift requires longitudinal evaluation beyond the present snapshot~\cite{shusterman2026concept}. Finally, because tabular foundation models can exhibit test-time fragility even when in-distribution metrics are strong~\cite{djilani2025tabularfmrobustness}, the reported ROC behavior should be interpreted as a controlled-snapshot diagnostic rather than a certificate of operational robustness.

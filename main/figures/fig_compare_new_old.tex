@@ -1,0 +1,42 @@
+% Grouped bars: Results/new vs Results/old accuracy and ROC-AUC (leaderboard CSV exports)
+\begin{tikzpicture}
+  \begin{axis}[
+    ybar,
+    bar width=5pt,
+    width=0.98\linewidth,
+    height=5.8cm,
+    ymin=0.82,
+    ymax=1.0,
+    ylabel={Score},
+    symbolic x coords={TabICL-I,TabPFN-I,TabPFN-FT,TabICL-FT,Orion-I,Orion-FT},
+    xtick=data,
+    x tick label style={rotate=28, anchor=east, font=\scriptsize},
+    enlarge x limits=0.12,
+    legend style={font=\scriptsize, at={(0.5,1.08)}, anchor=south, legend columns=4},
+  ]
+    \addplot coordinates {(TabICL-I,0.9197) (TabPFN-I,0.9112) (TabPFN-FT,0.911) (TabICL-FT,0.9008) (Orion-I,0.8805) (Orion-FT,0.8702)};
+    \addplot coordinates {(TabICL-I,0.9195) (TabPFN-I,0.911) (TabPFN-FT,0.947) (TabICL-FT,0.9385) (Orion-I,0.901) (Orion-FT,0.9195)};
+    \legend{Acc.\ \texttt{new},Acc.\ \texttt{old}}
+  \end{axis}
+\end{tikzpicture}
+\vspace{0.6em}
+\begin{tikzpicture}
+  \begin{axis}[
+    ybar,
+    bar width=5pt,
+    width=0.98\linewidth,
+    height=5.8cm,
+    ymin=0.92,
+    ymax=1.0,
+    ylabel={ROC-AUC},
+    symbolic x coords={TabICL-I,TabPFN-I,TabPFN-FT,TabICL-FT,Orion-I,Orion-FT},
+    xtick=data,
+    x tick label style={rotate=28, anchor=east, font=\scriptsize},
+    enlarge x limits=0.12,
+    legend style={font=\scriptsize, at={(0.5,1.08)}, anchor=south, legend columns=4},
+  ]
+    \addplot coordinates {(TabICL-I,0.9746) (TabPFN-I,0.9718) (TabPFN-FT,0.9702) (TabICL-FT,0.9658) (Orion-I,0.9557) (Orion-FT,0.9470)};
+    \addplot coordinates {(TabICL-I,0.9745) (TabPFN-I,0.9718) (TabPFN-FT,0.9877) (TabICL-FT,0.9865) (Orion-I,0.9654) (Orion-FT,0.9747)};
+    \legend{ROC \texttt{new},ROC \texttt{old}}
+  \end{axis}
+\end{tikzpicture}

@@ -1,0 +1,48 @@
+\chapter{INTRODUCTION}
+
+\section{Motivation}
+
+Phishing compromises users and institutions primarily through deception rather than software vulnerability exploitation. Attackers routinely refresh landing-page templates, domains, redirect paths, and social-engineering text, while defenders depend on reputation aggregation, manual takedowns, and periodic model retraining. This asymmetric update cadence creates a structural temporal mismatch. In formal terms, phishing defense faces \textbf{concept drift}: the joint relationship between observable features and malicious intent changes over time, so decision boundaries estimated on historical samples degrade under live traffic~\cite{shusterman2026concept,arp2022dos}. Consequently, static blocklists and slowly retrained classifiers leave recurring \textbf{cold-start} windows during which newly deployed campaigns remain plausible.
+
+The browser is the final enforcement point before untrusted content is rendered. A practical architecture must therefore prioritize \emph{local} inference where feasible, limit disclosure of user navigation targets to third parties, and retain human-readable evidence so warnings remain actionable and credible~\cite{schwinne2026securelocal,arp2022dos}. This report adopts a \textbf{browser-to-server security architecture}. \textbf{The client layer} is the SecNav browser that extracts URL and HTML tabular features, applies lightweight heuristics, and manages a local cache. \textbf{The server layer} is a dedicated internal GPU backend that performs tabular foundation model (TFM) inference. The architectural pipeline is continuous: the browser acts as a thin client with cached inference results, while the real-time machine-learning classification is processed by the system's own GPU endpoints utilizing TabICLv2 and TabPFNv2.6 models. This architecture eliminates reliance on external third-party threat-intelligence APIs.
+
+Between 2017 and 2024, systematic reviews document rapid expansion of machine-learning phishing detectors across URL-only, page-content, and hybrid pipelines~\cite{wilkjakubowski2025systematicphishing}. This breadth increases the importance of deployment locus (client versus cloud), retraining cadence, and metric stability under distribution shift. Complementary studies on tabular foundation models also report robustness concerns under attack and shift conditions~\cite{djilani2025tabularfmrobustness}, which further supports evaluating local policy and tabular models as complementary, rather than interchangeable, defenses.
+
+The CIC-Trap4Phish dataset is selected because it provides a recent, balanced, and publicly documented HTML tabular modality that permits controlled, reproducible comparisons between classical baselines and foundation-model variants under a common feature schema~\cite{nejati2026trap4phish}.
+
+% \noindent\textbf{Thesis statement.} \emph{SecNav supplies immediate protection through an integrated browser-to-server pipeline: a thin browser client provides local feature extraction, caching, and heuristic pre-filtering, while a controlled internal GPU inference server running TabICL- and TabPFN-class models delivers real-time phishing classification. This deployed architecture closes the cold-start gap while fully preserving navigation privacy from external APIs under concept drift.}
+
+\section{Contributions}
+
+\begin{enumerate}
+  \item It engineers SecNav, a security-oriented fork of the Min browser on Electron~\cite{minbrowser,electron}. The system assigns weighted heuristic evidence to each main-frame navigation, enforces policy through an interstitial workflow, and dispatches internal inference requests to a secure inference service under strict caching, TTL, and timeout constraints. All remote checks terminate at the system's own GPU backend, preserving a private client-server posture without third-party lookup APIs~\cite{schwinne2026securelocal}.
+  \item It conducts a reproducible supervised experiment on the CIC-Trap4Phish HTML feature representation~\cite{nejati2026trap4phish}: $19{,}997$ near-balanced samples, $38$ numeric descriptors, a stratified 70/30 train--test partition with fixed seed, five-fold cross-validation on the training subset, and held-out reporting of discrimination and calibration metrics. Tabular foundation models (TabPFNv26, TabICLv2, OrionMSP) are compared in inference and fine-tuning conditions against literature-cited classical anchors, with explicit consideration of efficiency trade-offs reported for TabICL~\cite{inria2024tabicl}.
+\end{enumerate}
+
+\section{Document Structure}
+
+The remainder of this report follows a conventional major-project organization that mirrors the progression from context to design, evaluation, and synthesis.
+
+\textbf{Chapter~II} presents a structured literature review. It opens with scope and taxonomy~\cite{khonji2013phishing,tang2023deeplearning}, situates the work within systematic evidence on 2017--2024 phishing machine-learning research~\cite{wilkjakubowski2025systematicphishing}, and traces URL and content-based detection through comparative classical studies, deep page models, and hybrid ensembles~\cite{zara2024deeplearningphishingweb,doshi2025phishhunterxld}. Reputation services, concept drift~\cite{shusterman2026concept}, adversarial pressures~\cite{biggio2018wild}, and tabular deep-learning baselines~\cite{gorishniy2021revisiting,grinsztajn2022why} frame evaluation discipline~\cite{arp2022dos}. The chapter then positions Trap4Phish relative to complementary benchmarks~\cite{nejati2026trap4phish,dalton2025phreshphish}, develops TabPFN, TabICL, and security-adjacent TabPFN evidence~\cite{hollmann2022tabpfn,ruizvillafranca2025wfetab,leroy2026tabpfnmalwarelimited,inria2024tabicl}, and closes with tabular-FM robustness~\cite{djilani2025tabularfmrobustness} and browser deployment context~\cite{electron,schwinne2026securelocal}.
+
+\textbf{Chapter~III} specifies the SecNav policy stack (local feature extraction, internal GPU model inference, local caching, and user-facing enforcement), summarizes the navigation gate in pseudocode, and documents the deployed server-served inference pipeline (preprocessing, validation strategy, evaluation metrics, foundation-model conditions, and the confirmatory evaluation loop).
+
+\textbf{Chapter~IV} reports exploratory analysis, comparative visualizations, quantitative leaderboards, computational constraints, synthesis, and threats to validity.
+
+\textbf{Chapter~V} summarizes outcomes, states limitations, and outlines future work. Supplementary notes appear in the appendix.
+
+Figure~\ref{fig:drift-cycle} visualizes the attacker-defender adaptation loop discussed in this section, and Figure~\ref{fig:feature-shift} illustrates representative feature-shift behavior between training and live distributions.
+
+\begin{figure}[htbp]
+  \centering
+  \input{figures/fig_drift_cycle}
+  \caption{Attacker adaptation versus defender refresh lag.}
+  \label{fig:drift-cycle}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \input{figures/fig_feature_shift}
+  \caption{Feature distribution shift from training to live traffic.}
+  \label{fig:feature-shift}
+\end{figure}

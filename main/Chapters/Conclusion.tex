@@ -1,0 +1,23 @@
+\chapter{CONCLUSION AND FUTURE SCOPE}
+
+\section{Summary}
+
+The most impactful quantitative outcome of this thesis is a held-out ROC-AUC of $0.975$ for the TabICLv2-backed server on the CIC-Trap4Phish HTML tabular benchmark. This report advances an \textbf{integrated browser-to-server architecture} in response to phishing under concept drift~\cite{shusterman2026concept}, grounded in current machine-learning evidence~\cite{wilkjakubowski2025systematicphishing} and recent findings on tabular foundation-model robustness~\cite{djilani2025tabularfmrobustness}. SecNav shows that a thin desktop browser client can enforce interpretable URL heuristics at navigation time, extract features locally, selectively escalate to an internal secure inference service, and provide structured rationales entirely without third-party intelligence disclosure~\cite{schwinne2026securelocal,arp2022dos}. Over this private endpoint, the deployed server running TabICLv2 on $38$-dimensional HTML features achieves both strong ranking quality and high classification accuracy.
+
+The fully deployed architecture successfully bridges client enforcement and heavy tabular inference. The pipeline implements: (i) navigation-time URL screening in the SecNav client, (ii) asynchronous HTML feature extraction and local caching, (iii) TabICL or TabPFN inference remotely hosted on the system's dedicated GPU server, (iv) deterministic score fusion with local heuristics, and (v) policy actuation through the existing interstitial interface. This decoupled architecture preserves client responsiveness and strict privacy while unlocking high-capacity model-assisted escalation for ambiguous cases.
+
+Engineering feasibility also constrains model choice. Mitra fine-tuning exceeded available GPU memory (approximately 14.5~GiB VRAM), and TabDPT variants failed due to environment/kernel constraints. These constraints are not incidental; they define the practical boundary for reproducible security deployments on analyst-class hardware.
+
+\section{Future Directions}
+
+\begin{enumerate}
+  \item Repeat stratified partitions and report confidence intervals for ROC-AUC and macro-F1 to improve inferential rigor~\cite{arp2022dos}.
+  \item Further optimize the production-grade SecNav--TFM pipeline with advanced cache eviction strategies and dynamic scaling of the GPU inference backends~\cite{schwinne2026securelocal}.
+  \item Deploy drift monitoring that tracks feature-population shift and triggers shadow evaluation and retraining policies~\cite{shusterman2026concept}.
+  \item Revisit memory-intensive fine-tuning using gradient checkpointing, smaller effective batch sizes, or distributed strategies to satisfy commodity GPU limits.
+  \item Conduct human-factors studies to quantify user comprehension, warning compliance, and override behavior under different interstitial designs.
+\end{enumerate}
+
+\section{Closing Remarks}
+
+Phishing defense remains adversarial and non-stationary. Pairing a lightweight browser client with a secure, internally-hosted tabular foundation model server offers a defensible and highly scalable architecture: the client provides immediate heuristic response and local caching, while the server powers rapid, robust adaptation on structured evidence without compromising privacy~\cite{biggio2018wild,hollmann2022tabpfn}. Together they define a practical, unified pipeline for drift-aware web security.

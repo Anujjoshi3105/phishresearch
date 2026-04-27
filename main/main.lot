@@ -1,0 +1,11 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Summary statistics of selected HTML features ($n=19{,}997$).}}{15}{table.caption.9}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Top 13 features by RF and SHAP importance.}}{15}{table.caption.10}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {4.1}{\ignorespaces Classification metrics on the held-out test set.}}{25}{table.caption.23}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Calibration, ROC-AUC, CV, and timing for converged models.}}{26}{table.caption.24}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {A.1}{\ignorespaces Thesis figure and table inventory.}}{30}{table.A.1}%

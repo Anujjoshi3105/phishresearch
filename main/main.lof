@@ -1,0 +1,21 @@
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {1.1}{\ignorespaces Attacker adaptation versus defender refresh lag.}}{4}{figure.caption.4}%
+\contentsline {figure}{\numberline {1.2}{\ignorespaces Feature distribution shift from training to live traffic.}}{4}{figure.caption.5}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {2.1}{\ignorespaces TabArena efficiency-performance Pareto view~\cite {inria2024tabicl}.}}{9}{figure.caption.6}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces SecNav control flow.}}{13}{figure.caption.7}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Benchmark evaluation pipeline.}}{17}{figure.caption.11}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces SecNav interface captures}}{20}{figure.caption.13}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Exploratory analysis of CIC-Trap4Phish HTML features.}}{21}{figure.caption.14}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Accuracy comparison of model configurations.}}{22}{figure.caption.15}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Macro-F1 comparison across configurations.}}{22}{figure.caption.16}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces Confusion matrices of converged models.}}{23}{figure.caption.17}%
+\contentsline {figure}{\numberline {4.6}{\ignorespaces ROC and precision-recall curves on the test set ($n=6{,}000$).}}{23}{figure.caption.18}%
+\contentsline {figure}{\numberline {4.7}{\ignorespaces Cross-validation versus test metrics.}}{24}{figure.caption.19}%
+\contentsline {figure}{\numberline {4.8}{\ignorespaces Radar summary of key classification metrics.}}{24}{figure.caption.20}%
+\contentsline {figure}{\numberline {4.9}{\ignorespaces Training and inference time by configuration.}}{24}{figure.caption.21}%
+\contentsline {figure}{\numberline {4.10}{\ignorespaces Global feature importance scores.}}{25}{figure.caption.22}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }

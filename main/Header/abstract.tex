@@ -1,0 +1,16 @@
+
+\begin{center}
+    
+\vspace*{0.3in}
+
+\Large{\textbf{Abstract}}
+
+\vspace{5mm}
+\end{center}
+
+\begin{doublespace}
+Phishing continues to undermine browser-based security because adversaries evolve templates, hosting patterns, and delivery infrastructure faster than many static defenses adapt. Existing reputation feeds and periodically retrained classifiers struggle under \emph{concept drift}, where the statistical relationship between observable signals and malicious intent changes over time~\cite{shusterman2026concept}. We address this problem through a secure browser-to-server architecture: we implement \textbf{SecNav}, a local-first secure browser that extracts lightweight URL and HyperText Markup Language (HTML) features at navigation time, applies explainable local heuristics, and securely queries an internal GPU-backed tabular inference server under bounded latency and caching controls~\cite{schwinne2026securelocal,arp2022dos}. Our deployed server-served inference pipeline employs advanced tabular foundation models on the CIC-Trap4Phish modality~\cite{nejati2026trap4phish}, evaluating TabPFN, TabICL, and Orion-MSP architectures~\cite{hollmann2022tabpfn,inria2024tabicl}. Under a fixed stratified protocol on $19{,}997$ balanced samples with $38$ numeric features, the server running TabICLv2 (our default fast inference mode) achieves $0.975$ Receiver Operating Characteristic--Area Under the Curve (ROC-AUC) and $0.920$ accuracy, matching or exceeding strong classical baselines in a live-serving context, while Orion-MSP provides a competitive meta-learned baseline (accuracy $0.901$). We also identify operational constraints: selected high-capacity foundation variants (e.g., TabPFNv2.6) remain hosted precisely because they exceed commodity client GPU memory limits, despite delivering peak discrimination (ROC-AUC $0.987$). These findings show that combining a thin browser client, local caching, and high-capacity internal tabular foundation models provides a practical, private pathway toward more drift-resilient anti-phishing systems.
+\vspace{3mm}
+
+\noindent\textit{Keywords}---Phishing detection, concept drift, secure browsing, tabular foundation models, TabICL, TabPFN, Orion-MSP, browser-to-server architecture, local caching.
+\end{doublespace}

@@ -1,0 +1,56 @@
+% Benchmark flowchart (styled like process blocks)
+\begin{tikzpicture}[
+  font=\small,
+  arr/.style={-{Stealth}, thick},
+  stage/.style={
+    rectangle, draw=black!70, rounded corners=8pt, align=center,
+    minimum width=5.4cm, minimum height=2.8cm, inner sep=5pt, fill=gray!8
+  },
+  card/.style={
+    rectangle, draw=black!60, rounded corners=6pt, align=center,
+    text width=4.8cm, minimum height=1.0cm, inner sep=4pt
+  },
+  lbl/.style={font=\bfseries\small}
+]
+  % Top row
+  \node[stage] (prep) at (0, 0) {};
+  \node[lbl, above=0.08cm of prep] {Data Preparation};
+  \node[card, fill=orange!25, yshift=0.65cm] at (prep.center) {Load cleaned Trap4Phish\\HTML feature table};
+  \node[card, fill=green!20, yshift=-0.65cm] at (prep.center) {Normalize + encode features\\and validate schema};
+
+  \node[stage, right=0.6cm of prep] (split) {};
+  \node[lbl, above=0.08cm of split] {Split and Validation};
+  \node[card, fill=pink!20, yshift=0.65cm] at (split.center) {Stratified split\\Train 70\% / Test 30\%};
+  \node[card, fill=green!20, yshift=-0.65cm] at (split.center) {5-fold CV on training set\\(test set untouched)};
+
+  \node[stage, right=0.6cm of split] (train) {};
+  \node[lbl, above=0.08cm of train] {Model Training};
+  \node[card, fill=orange!25, yshift=0.65cm] at (train.center) {Train model families:\\RF, XGB, DT, TabTune FM};
+  \node[card, fill=cyan!25, yshift=-0.65cm] at (train.center) {Run inference + fine-tune\\configurations where supported};
+
+  % Bottom row
+  \node[stage, below=1.8cm of prep] (metrics) {};
+  \node[lbl, below=0.08cm of metrics] {Metric Computation};
+  \node[card, fill=yellow!35, yshift=0.65cm] at (metrics.center) {Compute: Accuracy, F1,\\MCC, FPR/FNR, ROC-AUC};
+  \node[card, fill=green!25, yshift=-0.65cm] at (metrics.center) {Calibration + timing:\\Brier, log loss, train/infer time};
+
+  \node[stage, below=1.8cm of split] (compare) {};
+  \node[lbl, below=0.08cm of compare] {Comparative Analysis};
+  \node[card, fill=pink!20, yshift=0.65cm] at (compare.center) {Compare CV vs held-out\\test performance};
+  \node[card, fill=yellow!35, yshift=-0.65cm] at (compare.center) {Generate plots, tables,\\and confusion diagnostics};
+
+  \node[stage, below=1.8cm of train] (output) {};
+  \node[lbl, below=0.08cm of output] {Output};
+  \node[card, fill=cyan!25, yshift=0.65cm] at (output.center) {Leaderboard of converged\\configurations};
+  \node[card, fill=green!35, yshift=-0.65cm] at (output.center) {Final chapter figures +\\deployment constraints summary};
+
+  % Arrows
+  \draw[arr] (prep.east) -- (split.west);
+  \draw[arr] (split.east) -- (train.west);
+  
+  \draw[arr] (split.south) -- (compare.north);
+  \draw[arr] (train.south) -- ++(0,-0.6) -| (metrics.north);
+  
+  \draw[arr] (metrics.east) -- (compare.west);
+  \draw[arr] (compare.east) -- (output.west);
+\end{tikzpicture}

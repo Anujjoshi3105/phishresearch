@@ -1,0 +1,119 @@
+% Thesis Main Document
+% Template adapted for Delhi Technological University Requirements
+
+\documentclass[12pt]{report}
+% \documentclass[12pt,twoside]{report} % use this to print on both sides
+\usepackage[utf8]{inputenc}
+\usepackage{cite}
+\usepackage{notoccite}
+\usepackage{setspace}
+\title{Tabular Foundation Models for Phishing Detection}
+\author{Anuj Joshi \and Anuj Kumar Singh \and Rahul Katarya}
+\date{\today}
+
+% Use package below to change margins 
+\usepackage{graphicx}
+% Chapter~IV benchmark figures: place final PNG/PDF exports in \texttt{figures/results/}
+% using these basenames (omit file extension in includegraphics): all-tab-report,
+% page-analysis, page-reseach, eda\_01\_class\_distribution \ldots\ eda\_06\_skewness,
+% 01\_tabtune\_vs\_paper, 01\_tabtune\_vs\_paper\_F1, 02\_confusion\_matrices,
+% 03\_roc\_pr\_curves, 04\_cv\_vs\_test, 05\_radar, 06\_timing, 07\_feature\_importance.
+\graphicspath{
+  {figures/results/}
+  {figures/browser/}
+  {figures/}
+  {./}
+}
+\DeclareGraphicsExtensions{.png,.pdf,.jpg,.jpeg}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage[a4paper,top=25mm,bottom=25mm,left=25mm,right=25mm]{geometry}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{siunitx}
+\sisetup{detect-weight=true,detect-inline-weight=math,table-number-alignment=center}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{subcaption}
+\usepackage[ruled,vlined,linesnumbered,algochapter,english]{algorithm2e}
+\DontPrintSemicolon
+\SetKwInput{KwIn}{Input}
+\SetKwInput{KwOut}{Output}
+\usepackage[hidelinks]{hyperref}
+
+% use to customize chapter headings of toc lof lot
+\usepackage{tocloft}
+\renewcommand{\cfttoctitlefont}{\hspace*{\fill}\Large\bfseries}
+\renewcommand{\cftaftertoctitle}{\hspace*{\fill}}
+\renewcommand{\cftlottitlefont}{\hspace*{\fill}\Large\bfseries}
+\renewcommand{\cftafterlottitle}{\hspace*{\fill}}
+\renewcommand{\cftloftitlefont}{\hspace*{\fill}\Large\bfseries}
+\renewcommand{\cftafterloftitle}{\hspace*{\fill}}
+
+\usepackage{sectsty}
+\chapternumberfont{\Large} 
+\chaptertitlefont{\Large}
+
+
+\pagenumbering{roman}
+
+% document begins here
+\begin{document}
+
+\input{Header/titlepage}
+\newpage
+% \setstretch{1.5}
+\input{Header/declaration}
+\addcontentsline{toc}{chapter}{Candidate's Declaration}
+\newpage
+\input{Header/certificate}
+\addcontentsline{toc}{chapter}{Certificate}
+\newpage
+\input{Header/ackment}
+\addcontentsline{toc}{chapter}{Acknowledgements}
+\newpage
+\input{Header/abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\newpage
+
+\setcounter{tocdepth}{2}
+\tableofcontents
+\addcontentsline{toc}{chapter}{Contents}
+\newpage
+
+\listoftables
+\addcontentsline{toc}{chapter}{\listtablename}
+\newpage
+
+\listoffigures
+\addcontentsline{toc}{chapter}{\listfigurename}
+\newpage
+
+\listofalgorithms
+\addcontentsline{toc}{chapter}{List of Algorithms}
+\newpage
+
+\input{Header/symbol}
+
+%CHAPTERS BEGIN
+\pagenumbering{arabic}
+\input{Chapters/Intro}
+
+\input{Chapters/Literature review}
+
+\input{Chapters/Methodology}
+
+\input{Chapters/Results}
+
+\input{Chapters/Conclusion}
+
+\input{Chapters/Appendix}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+
+\end{document}

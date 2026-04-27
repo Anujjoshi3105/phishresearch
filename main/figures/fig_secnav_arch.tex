@@ -1,0 +1,21 @@
+% SecNav navigation and intelligence architecture (conceptual)
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={rectangle, draw, rounded corners, align=center, minimum width=2.5cm, minimum height=0.75cm},
+  arr/.style={-{Stealth}, thick}
+]
+  \node[box, fill=gray!12] (nav) {Main-frame\\navigation event};
+  \node[box, fill=yellow!20, below=0.7cm of nav] (score) {\texttt{urlRiskScorer}\\(local heuristics)};
+  \node[box, fill=cyan!10, below=0.7cm of score] (thr) {Threshold /\\whitelist check};
+  \node[box, fill=orange!18, below left=0.9cm and 0.2cm of thr] (intel) {\texttt{threatIntel}\\(URLhaus, opt.\ VT)};
+  \node[box, fill=red!15, below right=0.9cm and 0.2cm of thr] (block) {Interstitial /\\block page};
+
+  \draw[arr] (nav) -- (score);
+  \draw[arr] (score) -- (thr);
+  \draw[arr] (thr.west) -- ++(-0.6,0) |- (intel.west);
+  \draw[arr] (intel.east) -| node[near start, above, sloped] {\scriptsize merge} (block.north);
+  \draw[arr] (thr.south) -- ++(0,-0.35) -| (block.north);
+
+  \node[box, fill=green!8, right=3.2cm of score, minimum width=2.8cm] (note) {Async intel:\\cache, timeout,\\quota gates};
+  \draw[arr, dashed] (score.east) -- ++(0.4,0) |- (note.west);
+\end{tikzpicture}

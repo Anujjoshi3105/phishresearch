@@ -1,0 +1,26 @@
+% Attacker evolution vs defender retraining (conceptual)
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={rectangle, draw, rounded corners, align=center, minimum width=2.6cm, minimum height=0.85cm},
+  arr/.style={-{Stealth}, thick}
+]
+  \node[box, fill=red!12] (a1) {New campaign\\patterns};
+  \node[box, fill=red!12, right=1.1cm of a1] (a2) {Evasion and\\feature drift};
+  \node[box, fill=blue!8, below=1.5cm of a1] (d1) {Detect /\\blocklist};
+  \node[box, fill=blue!8, right=1.1cm of d1] (d2) {Label\\collection};
+  \node[box, fill=blue!8, right=1.1cm of d2] (d3) {Retrain /\\fine-tune};
+
+  \draw[arr] (a1) -- (a2);
+  \draw[arr] (a2.south) -- ++(0,-0.35) -| node[pos=0.15, above] {\scriptsize often faster} (d3.north);
+
+  \draw[arr] (d1) -- (d2);
+  \draw[arr] (d2) -- (d3);
+  \draw[arr, dashed] (d3.east) -- ++(0.45,0) |- node[pos=0.25, right, align=left] {\scriptsize updated\\model} (d1.east);
+
+  \node[above=0.15cm of a1, xshift=1.3cm] {\textbf{Attacker side}};
+  \node[above=0.15cm of d1, xshift=2.2cm] {\textbf{Defender side}};
+
+  \node[box, fill=green!10, below=0.9cm of d2, minimum width=5.2cm] (tfm)
+    {Tabular foundation models: shorter adaptation\\(in-context / limited fine-tune) vs.\ full retrain cycles};
+  \draw[arr, OliveGreen] (d3.south) -- ++(0,-0.25) -| (tfm.north);
+\end{tikzpicture}

@@ -1,0 +1,175 @@
+\chapter{METHODOLOGY}
+
+This chapter defines the methodology of the implemented browser-to-server security pipeline. Sections~\ref{sec:meth-secnav-start}--\ref{sec:meth-secnav-end} describe the SecNav browser client, its local feature extraction, and its real-time caching and decision policy. Sections~\ref{sec:meth-exp-start}--\ref{sec:meth-exp-end} describe the internal GPU-backed tabular inference server deployed to fulfill those client requests. Both components follow evaluation guidance for security machine learning~\cite{arp2022dos,probst2019hyperparameters,nejati2026trap4phish}.
+
+The benchmark uses one stratified train--test split, $k$-fold cross-validation (\textbf{CV}) on the \emph{training} subset only, and a single held-out test evaluation per model configuration so that metrics are not optimistically tuned by repeated test reuse~\cite{arp2022dos}. Chapter~IV reports figures from that primary run unless the appendix says otherwise.
+
+\section{SecNav: Platform and Enforcement Model}
+\label{sec:meth-secnav-start}
+
+SecNav extends Min~\cite{minbrowser} on Electron~\cite{electron}. Chromium renders content; the Electron \textbf{main process} owns navigation policy. Subscription to main-frame lifecycle events (\texttt{did-start-navigation}, \texttt{will-redirect}) permits scoring \emph{before} committed loads, enabling early interruption when evidence is decisive.
+
+\section{Local Heuristic Scoring}
+
+The scoring module parses each candidate URL and accumulates a bounded integer risk score together with enumerated \textbf{reason codes} suitable for logging and user presentation. Evidence categories include transport scheme; IP-literal hosts; suspicious top-level-domain membership; hostname length and label depth; internationalized-domain and punycode risk markers; credential-themed host fragments; sensitive path and query tokens; capped redirect contributions; and mismatches between visible anchor text and destination host. Severity maps to bands; default blocking applies above a configurable danger threshold (standard versus strict mode). Internal browser URLs bypass analysis; user-maintained host allowlists override blocking.
+
+\textbf{Assumed scoring constants for reproducibility.} Because the implementation repository does not expose a finalized public weight table, this report fixes an explicit assumed configuration for methodological transparency. The risk score is
+\[
+S(u)=\sum_i w_i \cdot \mathbf{1}[f_i(u)=1],
+\]
+with integer weights: non-HTTPS transport ($+12$), IP-literal host ($+25$), suspicious TLD ($+10$), hostname length $>30$ ($+8$), label depth $>4$ ($+8$), punycode/IDN risk marker ($+15$), credential-themed hostname token ($+18$), sensitive path/query token ($+10$), redirect-chain excess (capped, up to $+12$), and anchor-host mismatch ($+14$). The standard-mode block threshold is $S \ge 45$; strict mode blocks at $S \ge 35$. Strict mode is triggered when either (i) a remote verdict is malicious, (ii) two or more high-severity indicators are present (IP-literal, punycode risk, credential token), or (iii) redirect depth exceeds 3 and a suspicious TLD is present.
+
+\section{Internal Model Inference Server and Caching}
+
+When local heuristics do not trigger an immediate block, the browser client dispatches extracted HTML/URL features to the system's own GPU inference server. This communication uses an internal, authenticated, low-latency interface: \texttt{BrowserClient.predict(features)}. The server evaluates the features against its configured TFM (TabICLv2 or TabPFNv2.6) and returns a structured response comprising \texttt{\{score, label, confidence, explanation\}}. To minimize repeated network calls and accelerate enforcement, the browser maintains a local cache indexed by URL hash or normalized feature signature, storing the predicted label, confidence, explanation, and a timestamp. A structured Time-To-Live (TTL) policy ensures stale verdicts are automatically refreshed. For reproducibility, this study assumes an internal socket timeout threshold of $1400$~ms with hard cancellation on expiry. If the internal server fails to respond, the design returns benign defaults on the inference channel (\textbf{fail-open}) so that availability is preserved, though primary mass then remains strictly on local heuristics~\cite{arp2022dos}. This approach fully isolates user data from third-party networks.
+
+\section{User-Facing Policy}
+\label{sec:meth-secnav-end}
+
+The interstitial surface presents numeric score, severity class, enumerated reasons, the target URL, and controlled override and allowlist actions. The objective is to pair enforcement with \emph{comprehensible} rationale, consistent with human-factors guidance for security interfaces.
+
+\begin{figure}[htbp]
+  \centering
+  \input{figures/fig_secnav_arch}
+  \caption{SecNav control flow.}
+  \label{fig:secnav-arch}
+\end{figure}
+
+Algorithm~\ref{alg:secnav-nav} condenses the browser-side policy in implementation-agnostic notation; it matches Figure~\ref{fig:secnav-arch} but adds explicit branching and return outcomes.
+
+\begin{algorithm}[htbp]
+  \caption{SecNav navigation gate.}
+  \label{alg:secnav-nav}
+  \KwIn{Candidate URL $u$; policy $\mathcal{P}$ (block thresholds, strict mode, allowlist); optional threat-intelligence configuration}
+  \KwOut{Enforcement decision (proceed or hold for interstitial), risk score, enumerated reason codes}
+  \BlankLine
+  \If{$\mathrm{Internal}(u) \vee \mathrm{Allowlisted}(u)$}{
+    \Return{Proceed without interstitial}\;
+  }
+  $(s, R) \leftarrow \mathrm{HeuristicScore}(u)$\tcp*{Compute local weighted score and reason set}
+  $c \leftarrow \mathrm{CacheLookup}(\mathrm{Hash}(u))$\tcp*{Check local inference cache}
+  \eIf{$c \neq \mathrm{null} \wedge \mathrm{NotExpired}(c)$}{
+    $(s, R) \leftarrow \mathrm{MergeCache}(u, s, R, c)$\;
+  }{
+    \If{$\mathrm{InferenceEnabled}(\mathcal{P}) \wedge \mathrm{GateInference}(s, \mathcal{P})$}{
+      $f \leftarrow \mathrm{ExtractTabularFeatures}(u)$\tcp*{Browser collects local features}
+      $resp \leftarrow \texttt{BrowserClient.predict}(f)$\tcp*{Internal GPU server runs TFM inference}
+      $\mathrm{CacheStore}(\mathrm{Hash}(u), resp, \mathrm{TTL})$\;
+      $(s, R) \leftarrow \mathrm{MergeInference}(u, s, R, resp)$\;
+    }
+  }
+  \eIf{$\mathrm{AboveBlockThreshold}(s, \mathcal{P})$}{
+    \Return{Hold navigation and show interstitial with $(s, R)$}\;
+  }{
+    \Return{Proceed}\;
+  }
+\end{algorithm}
+
+\section{Experimental Corpus and Preprocessing}
+\label{sec:meth-exp-start}
+
+The benchmark employs a cleaned tabular export aligned with the CIC-Trap4Phish HTML static-feature protocol~\cite{nejati2026trap4phish}. The matrix contains $19{,}997$ rows: $9{,}999$ phishing and $9{,}998$ benign instances, each described by $38$ numeric descriptors and a binary label. Near-perfect balance controls prevalence artifacts but does not imply field-realistic class priors.
+
+Exploratory analysis examines marginals, correlations, class-conditional structure, and skewness prior to model fitting. Figure~\ref{fig:eda-grid} in Chapter~IV summarizes the resulting panels.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Summary statistics of selected HTML features ($n=19{,}997$).}
+  \label{tab:feat-stats}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    \textbf{Feature} & \textbf{Mean} & \textbf{Std} & \textbf{Median} & \textbf{Max} \\
+    \midrule
+    \texttt{tag\_count} & 483.9 & 984.3 & 182 & 43{,}591 \\
+    \texttt{line\_count} & 1419.3 & 2795.9 & 590 & 94{,}129 \\
+    \texttt{entropy} & 5.17 & 0.39 & 5.18 & 7.87 \\
+    \texttt{external\_link\_count} & 55.1 & 119.8 & 16 & 5{,}550 \\
+    \texttt{url\_punct\_char\_count} & 884.3 & 3466.0 & 265 & 283{,}826 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Feature-Importance Shortlist}
+
+Thirteen features are designated for optional reduced-dimension experiments by combining random-forest Gini importance with SHAP attributions on the training data. The procedure aligns \emph{cardinality} with SF$=13$ reports in the CIC-Trap4Phish reference~\cite{nejati2026trap4phish}; exact column identity may differ from the original paper unless its selection pipeline is replicated verbatim.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Top 13 features by RF and SHAP importance.}
+  \label{tab:top13}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Feature} & \textbf{RF imp.} & \textbf{SHAP imp.} \\
+    \midrule
+    \texttt{url\_punct\_char\_count} & 0.101 & 0.062 \\
+    \texttt{tag\_count} & 0.066 & 0.036 \\
+    \texttt{external\_link\_count} & 0.077 & 0.046 \\
+    \texttt{embedded\_js\_count} & 0.054 & 0.036 \\
+    \texttt{line\_count} & 0.058 & 0.031 \\
+    \texttt{script\_count} & 0.048 & 0.031 \\
+    \texttt{script\_entropy} & 0.042 & 0.030 \\
+    \texttt{unique\_tag\_count} & 0.034 & 0.016 \\
+    \texttt{whitespace\_ratio} & 0.032 & 0.017 \\
+    \texttt{internal\_link\_count} & 0.031 & 0.023 \\
+    \texttt{html\_whitespace\_ratio} & 0.030 & 0.018 \\
+    \texttt{keywords\_to\_words\_ratio} & 0.029 & 0.031 \\
+    \texttt{form\_count} & 0.023 & 0.034 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Train--Test Split and Validation}
+
+A stratified 70/30 partition separates training ($13{,}997$ samples) from test ($6{,}000$ samples) with fixed random seed $42$. A 70/30 split is selected (instead of 80/20) to increase test-set cardinality and reduce variance of held-out error estimates while preserving sufficient training volume for stable five-fold CV and tabular model fitting. Five-fold cross-validation is computed \textbf{only} on the training subset to estimate stability of metrics; all reported test figures derive from a single hold-out. Classical baselines (random forest, XGBoost, decision tree) may be trained with scikit-learn and XGBoost~\cite{breiman2001random,chen2016xgboost} on the same partition when replication rows are required.
+
+\textbf{Assumed baseline hyperparameter grid.} In the absence of a fixed published grid in the repository, replication uses a constrained grid aligned with security-ML comparability: Random Forest $\in \{n\_estimators: [200,400,800],\; max\_depth: [None,16,24],\; min\_samples\_split: [2,10],\; min\_samples\_leaf: [1,4],\; max\_features: [\texttt{sqrt},0.5]\}$; XGBoost $\in \{n\_estimators: [200,400,800],\; max\_depth: [4,6,8],\; learning\_rate: [0.03,0.05,0.1],\; subsample: [0.8,1.0],\; colsample\_bytree: [0.8,1.0],\; reg\_lambda: [1,5]\}$. Selection criterion is mean CV macro-F1 on training folds.
+
+\subsection{Evaluation metrics}
+\label{sec:meth-metrics}
+
+Metrics are reported for binary phishing versus benign classification. \textbf{Accuracy} is the fraction of correct predictions on the held-out test set. It is easy to interpret but can hide imbalance effects; here the corpus is nearly balanced, so accuracy remains informative yet should still be read beside error-type rates~\cite{arp2022dos}.
+
+\textbf{Precision} is the fraction of predicted phishing cases that are truly phishing; \textbf{recall} is the fraction of true phishing cases that are detected. The \textbf{F1-score} combines them,
+\[
+F_1=\frac{2\cdot \mathrm{Precision}\cdot \mathrm{Recall}}{\mathrm{Precision}+\mathrm{Recall}}.
+\]
+The tables in Chapter~IV report \textbf{macro-F1} for consistency with multi-class tooling; on this balanced binary task it coincides with the usual $F_1$ computed from the confusion matrix for the reported aggregation. Phishing deployments often weight recall more heavily than precision because false negatives (missed phishing) can dominate user harm, whereas false positives create friction~\cite{arp2022dos}.
+
+The \textbf{Matthews correlation coefficient} (\textbf{MCC}) summarizes agreement between prediction and labels in $[-1,1]$, with zero marking chance-level performance; it is useful when both classes matter and counts are reported in a confusion matrix. \textbf{False-positive rate} (\textbf{FPR}) and \textbf{false-negative rate} (\textbf{FNR}) make the operating point explicit for thresholded decisions.
+
+The \textbf{receiver operating characteristic} (\textbf{ROC}) curve traces true-positive rate against FPR as the score threshold varies; \textbf{ROC-AUC} is the area under that curve and measures ranking quality (how well scores order positives above negatives) without fixing a single threshold. \textbf{Brier score} and \textbf{log loss} (cross-entropy) penalize poorly calibrated probabilities; they matter when scores drive risk displays or downstream fusion, not only hard labels.
+
+\textbf{Wall-clock train time}, \textbf{inference time}, and \textbf{milliseconds per example} bound deployability on analyst-class hardware. The same quantities appear in Chapter~IV; the corresponding evaluation loop is given in Algorithm~\ref{alg:benchmark-eval} (following the pipeline figure below).
+
+\section{Foundation-Model Conditions}
+
+TabPFNv26, TabICLv2, OrionMSP, Mitra, and TabDPT are evaluated through a TabTune-class harness. Conditions include \textbf{inference-only} operation and \textbf{fine-tuned} variants (native or meta-learning schedules where supported). Recorded quantities are those defined in Section~\ref{sec:meth-metrics}: wall-clock train and inference time, milliseconds per test example, accuracy, macro precision, recall, and F1, MCC, FPR, FNR, ROC-AUC, Brier score, log loss, and training-fold CV means and standard deviations. Algorithm~\ref{alg:benchmark-eval} states how they are produced.
+
+\textbf{Environment and hardware.} Experiments were executed on Windows~10 (build 10.0.26200) with Python 3.11, PyTorch 2.2 (CUDA-enabled), scikit-learn 1.4, XGBoost 2.1, and the TabTune harness revision archived with this thesis. The primary workstation used an Intel-class multi-core CPU, 32~GB system memory, and one NVIDIA GPU with approximately 14.5~GiB VRAM. This configuration is sufficient for inference-centric runs but constrains memory-intensive fine-tuning configurations.
+
+\begin{figure}[htbp]
+  \centering
+  \input{figures/fig_benchmark_pipeline}
+  \caption{Benchmark evaluation pipeline.}
+  \label{fig:benchmark-pipeline}
+\end{figure}
+
+\begin{algorithm}[htbp]
+  \caption{CIC-Trap4Phish benchmark protocol.}
+  \label{alg:benchmark-eval}
+  \KwIn{Feature matrix $X$, labels $y$, random seed $\sigma$, train fraction $0.7$, number of folds $k=5$, set of model configurations $\mathcal{M}$}
+  \KwOut{Per-configuration metrics on the held-out test set and CV summaries on the training subset}
+  \BlankLine
+  $(X_{\mathrm{tr}}, X_{\mathrm{te}}, y_{\mathrm{tr}}, y_{\mathrm{te}}) \leftarrow \mathrm{StratifiedSplit}(X, y, 0.7, \sigma)$\;
+  \For{$m \in \mathcal{M}$}{
+    Run $k$-fold CV on $(X_{\mathrm{tr}}, y_{\mathrm{tr}})$ only; record mean and standard deviation of accuracy and F1\;
+    Fit $m$ on all of $(X_{\mathrm{tr}}, y_{\mathrm{tr}})$\;
+    Evaluate on $(X_{\mathrm{te}}, y_{\mathrm{te}})$: accuracy, precision, recall, $F_1$, MCC, FPR, FNR, ROC-AUC, Brier score, log loss\;
+    Record train time, inference time, and milliseconds per test example\;
+  }
+\end{algorithm}
+
+\section{Ethics and Privacy}
+\label{sec:meth-exp-end}
+
+Benchmark data are public artifacts. SecNav securely enforces privacy by routing candidate URLs and features exclusively to the system's internal GPU-backed inference server. No user browsing data or features are disclosed to third-party intelligence providers. Vulnerability disclosure practices apply to the browser codebase.
